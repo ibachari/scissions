@@ -3,6 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<title>Scissions — Maison Savary</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="256x256" href="brand/favicon-256.png">
@@ -267,8 +268,12 @@
 var etat = { type:null, photo:null, ref:null, ia:null };
 
 /* --- appels serveur en promesses --- */
+/* Hors de Google Apps Script (ex. copie GitHub Pages), google.script n'existe pas :
+   on refuse proprement au lieu de planter et de rester sur « Chargement… ». */
+var HORS_APPS_SCRIPT = !(window.google && google.script && google.script.run);
 function serveur(fn, args){
   return new Promise(function(ok, ko){
+    if (HORS_APPS_SCRIPT) { ko(new Error('hors Apps Script')); return; }
     google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn].apply(null, args||[]);
   });
 }
@@ -423,6 +428,10 @@ function chargerHistorique(){
         '<div class="meta">'+l.client+(l.motif?' — '+l.motif:'')+'</div></span>'+
         '<span class="heure">'+l.horodatage+'</span></div>';
     }).join('');
+  }).catch(function(){
+    document.getElementById('historique').innerHTML = HORS_APPS_SCRIPT
+      ? '<div class="vide">Cette page ne fonctionne que depuis l\'application Google (Apps Script). Ouvrez le lien de l\'application Scissions.</div>'
+      : '<div class="vide">Impossible de charger les dernières entrées. Réessayez dans un instant.</div>';
   });
 }
 
@@ -432,7 +441,7 @@ serveur('getReferentiel').then(function(r){
   remplirListe('lClients', r.clients);
   remplirListe('lProduits', r.produits);
   remplirListe('lOperateurs', r.operateurs);
-});
+}).catch(function(){});
 chargerHistorique();
 </script>
 </body>
